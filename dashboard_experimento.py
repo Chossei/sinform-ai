@@ -254,9 +254,9 @@ RESULTADOS_PATH = EXP_DIR / "Resultados do teste.xlsx"
 DATASET_200_PATH = EXP_DIR / "Conjunto de Testes 200.xlsx"
 
 ORDEM_CONFIGS = [
-    "RAG Tradicional (k=1)",
-    "RAG Tradicional (k=5)",
-    "RAG Tradicional (k=10)",
+    "RAG Gemini (k=1)",
+    "RAG Gemini (k=5)",
+    "RAG Gemini (k=10)",
     "Fichamento + Embedding (k=1)",
     "Fichamento + Embedding (k=5)",
     "Fichamento + Embedding (k=10)",
@@ -299,14 +299,14 @@ COR_AMBAR = "#f59e0b"
 COR_GRID = "#f1f5f9"
 
 FAMILIA_NOMES = {
-    "rag_tradicional": "RAG Tradicional",
+    "rag_tradicional": "RAG Gemini",
     "rag_fichamento_embedding": "Fichamento + Embedding",
     "rag_fichamento_jev_topk": "Fichamento + JEV Top-K",
     "rag_fichamento_jev_livre": "Fichamento + JEV Livre",
 }
 
 FAMILIA_CORES = {
-    "RAG Tradicional": "#7c3aed",
+    "RAG Gemini": "#7c3aed",
     "Fichamento + Embedding": "#2563eb",
     "Fichamento + JEV Top-K": "#eab308",
     "Fichamento + JEV Livre": "#10b981",
@@ -323,7 +323,7 @@ def format_config_label(row: pd.Series) -> str:
     m = str(row.get("metodo_rag", "")).strip()
     k = str(row.get("top_k", "")).strip()
     if m == "rag_tradicional":
-        return f"RAG Tradicional (k={k})"
+        return f"RAG Gemini (k={k})"
     if m == "rag_fichamento_embedding":
         return f"Fichamento + Embedding (k={k})"
     if m == "rag_fichamento_jev_topk":
@@ -624,7 +624,7 @@ def build_k_sensitivity_line(
     """
     Gráfico único de linha comparando o percentual de respostas Incorretas por número de chunkings (k=1, 5, 10),
     sem o Fichamento + JEV Livre:
-    - RAG Tradicional: roxo (#7c3aed)
+    - RAG Gemini: roxo (#7c3aed)
     - Fichamento + Embedding: azul (#2563eb)
     - Fichamento + JEV Top-K: amarelo (#eab308)
     """
@@ -633,8 +633,8 @@ def build_k_sensitivity_line(
 
     series_specs = [
         (
-            "RAG Tradicional",
-            ["RAG Tradicional (k=1)", "RAG Tradicional (k=5)", "RAG Tradicional (k=10)"],
+            "RAG Gemini",
+            ["RAG Gemini (k=1)", "RAG Gemini (k=5)", "RAG Gemini (k=10)"],
             "#7c3aed",
             ["bottom center", "bottom center", "bottom right"],
         ),
@@ -920,7 +920,7 @@ def build_grouped_type_mean_std(
 ) -> go.Figure:
     """
     Barras agrupadas (Única vs Híbrida) mostrando Score Esperado Médio ± Desvio Padrão,
-    ordenadas por ORDEM_CONFIGS (RAG Tradicional -> Fichamento + Embedding -> Fichamento + JEV Top-K -> JEV Livre).
+        ordenadas por ORDEM_CONFIGS (RAG Gemini -> Fichamento + Embedding -> Fichamento + JEV Top-K -> JEV Livre).
     """
     present_order = [c for c in ORDEM_CONFIGS if c in df_sub["config_label"].unique()]
     if not present_order:
@@ -999,8 +999,8 @@ def build_grouped_type_mean_std(
 def _short_cost_label(cfg: str) -> str:
     if cfg == "Fichamento + JEV Livre":
         return "JEV Livre"
-    if "RAG Tradicional" in cfg:
-        return "Trad " + cfg.split("(")[1].replace(")", "")
+    if "RAG Gemini" in cfg:
+        return "Gemini " + cfg.split("(")[1].replace(")", "")
     if "Embedding" in cfg:
         return "Emb " + cfg.split("(")[1].replace(")", "")
     if "JEV Top-K" in cfg:
@@ -1023,18 +1023,18 @@ def build_score_vs_cost_scatter(
         return fig
 
     fig = go.Figure()
-    for fam in ["RAG Tradicional", "Fichamento + Embedding", "Fichamento + JEV Top-K", "Fichamento + JEV Livre"]:
+    for fam in ["RAG Gemini", "Fichamento + Embedding", "Fichamento + JEV Top-K", "Fichamento + JEV Livre"]:
         sub_f = summary[summary["familia_metodo"] == fam]
         if sub_f.empty:
             continue
 
         text_pos = []
         for _, r in sub_f.iterrows():
-            if r["config_label"] == "RAG Tradicional (k=10)":
+            if r["config_label"] == "RAG Gemini (k=10)":
                 text_pos.append("top right")
-            elif r["config_label"] == "RAG Tradicional (k=5)":
+            elif r["config_label"] == "RAG Gemini (k=5)":
                 text_pos.append("middle right")
-            elif r["config_label"] == "RAG Tradicional (k=1)":
+            elif r["config_label"] == "RAG Gemini (k=1)":
                 text_pos.append("bottom right")
             elif "JEV Top-K (k=10)" in r["config_label"]:
                 text_pos.append("bottom center")
@@ -1077,12 +1077,13 @@ def build_score_vs_cost_scatter(
             )
         )
 
-    max_cost = float(summary["custo_200"].max()) if not summary.empty else 0.8
     fig.update_layout(
         title=dict(text=f"<b>{title}</b>", font=dict(size=16, color="#0f172a")),
         xaxis=dict(
             title="Custo Operacional Total para 200 Perguntas (USD)",
-            range=[-0.04, max_cost * 1.13],
+            range=[-0.02, 1.02],
+            tick0=0,
+            dtick=0.2,
             tickprefix="$",
             gridcolor=COR_GRID,
             zerolinecolor="#e2e8f0",
@@ -1285,7 +1286,7 @@ def _render_section_acuracia(df: pd.DataFrame):
     with col_intro_1:
         st.markdown(_clean_html("""
         <div class="intro-card">
-            <h3>📚 Comparação entre RAG Tradicional e RAG Fichamentos</h3>
+            <h3>📚 Comparação entre RAG Gemini e RAG Fichamentos</h3>
             <p>
                 Para avaliar a acurácia dos métodos, elaborou-se <strong>100 questões</strong> para os <strong>124 cursos de graduação</strong>
                 (bacharelado e licenciatura) existentes atualmente na <strong>Universidade Federal da Bahia</strong>.
@@ -1312,7 +1313,7 @@ def _render_section_acuracia(df: pd.DataFrame):
         <div class="callout-card">
             <h3>🧪 Foram realizados quatro experimentos:</h3>
             <ul>
-                <li><strong>RAG tradicional com chunking simples</strong> — FileSearchStore da API Gemini (<code>k = 1, 5, 10</code>);</li>
+                <li><strong>RAG Gemini com chunking simples</strong> — FileSearchStore da API Gemini (<code>k = 1, 5, 10</code>);</li>
                 <li><strong>RAG com pré-LLM para definir os chunkings (fatias de PDFs)</strong> e <strong>embeddings sobre os fichamentos</strong> dessas fatias (<code>k = 1, 5, 10</code>).</li>
                 <li><strong>RAG com pré-LLM para definir os chunkings (fatias de PDFs)</strong>, mas com o modelo <strong>TypeSafe JEV 1.14</strong> determinando as fatias a serem inseridas na janela de contexto, sob uma limitação das <em>top-k</em> (<code>k = 1, 5 ou 10</code>) fatias mais relevantes.</li>
                 <li><strong>RAG com o mesmo método anterior</strong>, diferenciando-se quanto à liberdade do modelo JEV em determinar as <em>k</em> fatias mais relevantes que devem entrar na janela de contexto.</li>
@@ -1503,7 +1504,9 @@ def _render_section_qualidade(df: pd.DataFrame):
     fig_cost = build_score_vs_cost_scatter(
         df, title="Cruzamento entre Score Esperado Médio e Custo Total em USD"
     )
-    st.plotly_chart(fig_cost, width="stretch")
+    col_cost, _ = st.columns([2, 1])
+    with col_cost:
+        st.plotly_chart(fig_cost, width="stretch")
 
 
 def _render_section_documentos(df: pd.DataFrame):
@@ -1718,7 +1721,7 @@ def render_experiment_dashboard(embedded: bool = True):
 
     st.markdown(_clean_html("""
     <div class="page-header">
-        <h1>📊 Comparação entre RAG Tradicional e RAG Fichamentos</h1>
+        <h1>📊 Comparação entre RAG Gemini e RAG Fichamentos</h1>
         <p>Avaliação comparativa através de 200 perguntas elaboradas com documentos de cursos ativos da UFBA, utilizando o modelo de classificação TypeSafe Jev 1.14 como LLM julgador</p>
     </div>
     """), unsafe_allow_html=True)
